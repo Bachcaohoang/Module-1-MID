@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Game xếp hình 3×4</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @keyframes win-pop {
+      0% { transform: scale(0.9); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .win-modal { animation: win-pop 0.25s ease-out; }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-800 antialiased">
+  <div class="mx-auto max-w-4xl p-4 md:p-8">
+    <div class="rounded-2xl bg-white p-6 shadow-lg md:p-8">
+      <!-- Nút điều khiển -->
+      <div class="mb-6 flex flex-wrap items-center justify-center gap-3">
+        <button
+          id="btn-toggle"
+          type="button"
+          class="rounded-lg bg-red-600 px-8 py-2.5 font-semibold text-white shadow transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
+        >
+          Bắt đầu
+        </button>
+        <button
+          id="btn-replay"
+          type="button"
+          hidden
+          class="rounded-lg bg-emerald-600 px-6 py-2.5 font-semibold text-white shadow transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
+        >
+          Chơi lại
+        </button>
+      </div>
+
+      <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
+        <!-- Bàn chơi -->
+        <div class="flex-1">
+          <div
+            id="board"
+            class="mx-auto grid max-w-md grid-cols-4 grid-rows-3 gap-2 sm:gap-3"
+            role="grid"
+            aria-label="Bàn xếp hình"
+          ></div>
+        </div>
+
+        <!-- Cột phải: đồng hồ + hướng dẫn -->
+        <aside class="w-full shrink-0 space-y-4 lg:w-56">
+          <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-center shadow-sm">
+            <p class="text-sm font-medium text-emerald-800">Đồng Hồ</p>
+            <p id="timer" class="mt-1 font-mono text-2xl font-bold tabular-nums text-emerald-900">00:00</p>
+          </div>
+
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 shadow-sm">
+            <p class="mb-3 text-center text-sm font-semibold text-slate-700">Hướng Dẫn Di Chuyển</p>
+            <div class="flex flex-col items-center gap-2 text-xs text-slate-600">
+              <div class="flex gap-1">
+                <kbd class="rounded border border-slate-300 bg-white px-2 py-1 shadow-sm">↑</kbd>
+              </div>
+              <div class="flex gap-1">
+                <kbd class="rounded border border-slate-300 bg-white px-2 py-1 shadow-sm">W</kbd>
+              </div>
+              <div class="flex gap-1">
+                <kbd class="rounded border border-slate-300 bg-white px-2 py-1 shadow-sm">←</kbd>
+                <kbd class="rounded border border-slate-300 bg-white px-2 py-1 shadow-sm">A</kbd>
+                <kbd class="rounded border border-slate-300 bg-white px-2 py-1 shadow-sm">S</kbd>
+                <kbd class="rounded border border-slate-300 bg-white px-2 py-1 shadow-sm">D</kbd>
+                <kbd class="rounded border border-slate-300 bg-white px-2 py-1 shadow-sm">→</kbd>
+              </div>
+              <div class="flex gap-1">
+                <kbd class="rounded border border-slate-300 bg-white px-2 py-1 shadow-sm">↓</kbd>
+              </div>
+              <p class="mt-1 text-center text-[11px] leading-snug">Phím A W S D hoặc mũi tên di chuyển ô đen</p>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Lịch sử -->
+      <div class="mt-8">
+        <h2 class="mb-3 text-center text-lg font-semibold text-slate-800">Lịch Sử Lượt Chơi</h2>
+        <div class="overflow-hidden rounded-xl border border-slate-200 shadow-sm">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-100 text-slate-700">
+              <tr>
+                <th class="px-4 py-3 font-semibold">#</th>
+                <th class="px-4 py-3 font-semibold">Bước đi</th>
+                <th class="px-4 py-3 font-semibold">Thời Gian</th>
+              </tr>
+            </thead>
+            <tbody id="history-body" class="divide-y divide-slate-100 bg-white">
+              <tr id="history-empty">
+                <td colspan="3" class="px-4 py-6 text-center text-slate-400">Chưa có lượt nào</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal thắng -->
+  <div
+    id="win-overlay"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4"
+    aria-hidden="true"
+  >
+    <div
+      class="win-modal max-w-sm rounded-2xl bg-white p-8 text-center shadow-2xl"
+      role="dialog"
+      aria-labelledby="win-title"
+    >
+      <p id="win-title" class="text-2xl font-bold text-emerald-600">YOU WIN!</p>
+      <p class="mt-2 text-slate-600">Hoàn thành trong <span id="win-stats" class="font-semibold"></span></p>
+      <button
+        id="win-close"
+        type="button"
+        class="mt-6 w-full rounded-lg bg-slate-800 py-2.5 font-semibold text-white hover:bg-slate-900"
+      >
+        Đóng
+      </button>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
